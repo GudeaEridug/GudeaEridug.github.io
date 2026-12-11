@@ -1,17 +1,13 @@
 ---
-title: Example Draft Post
+title: My First Test Post
 author: Gudea
 pubDatetime: 2026-12-11T04:06:31+10:00
-slug: example-draft-post
-featured: false
+slug: my-first-test
+featured: true
 draft: false
 tags:
-  - TypeScript
-  - Astro
-description:
-  Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
-  incididunt ut labore et dolore magna aliqua. Praesent elementum facilisis leo vel
-  fringilla est
+  - Test
+description: My first test post on AstroPaper.
 ---
 
-Test 
+Test
