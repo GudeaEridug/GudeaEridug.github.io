@@ -1,7 +1,7 @@
 ---
 title: Example Draft Post
 author: Gudea
-pubDatetime: 2022-06-06T04:06:31Z
+pubDatetime: 2026-12-11T04:06:31+10:00
 slug: example-draft-post
 featured: false
 draft: false
