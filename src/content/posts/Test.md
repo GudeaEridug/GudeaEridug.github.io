@@ -6,7 +6,6 @@ slug: my-first-test
 featured: true
 draft: false
 tags:
-  - Test
 description: My first test post on AstroPaper.
 ---
 
