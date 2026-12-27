@@ -3,7 +3,7 @@ title: shell-basics
 pubDatetime: 2026-12-27T23:46:00Z
 tags:
   - shell
-description:
+description: "Key Linux shell concepts that are easy to forget, including / vs $HOME, sed, and find | wc -l."
 ---
 We use the shell to communicate with the operating system, but while everybody uses it, several concepts/methods are easy to forget or misunderstand. 
 
