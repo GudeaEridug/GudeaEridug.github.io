@@ -1,6 +1,6 @@
 ---
 title: shell-basics
-pubDatetime: 2026-12-27T23:46:00Z
+pubDatetime: 2026-12-27T23:46:00
 tags:
   - shell
 description: "Key Linux shell concepts that are easy to forget, including / vs $HOME, sed, and find | wc -l."
