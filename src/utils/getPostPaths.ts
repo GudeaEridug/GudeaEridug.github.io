@@ -1,18 +1,27 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { BLOG_PATH } from "@/content.config";
 import { slugifyStr } from "./slugify";
+import { DEFAULT_SECTION, isSection, type Section } from "./sections";
 import config from "@/config";
 
-function getPostPathSegments(filePath: string | undefined): string[] {
+function getRawPathSegments(filePath: string | undefined): string[] {
   return (
     filePath
       ?.replace(BLOG_PATH, "")
       .split("/")
       .filter(path => path !== "")
       .filter(path => !path.startsWith("_"))
-      .slice(0, -1)
-      .map(segment => slugifyStr(segment)) ?? []
+      .slice(0, -1) ?? []
   );
+}
+
+function getPostPathSegments(filePath: string | undefined): string[] {
+  const rawSegments = getRawPathSegments(filePath);
+  const withoutSection =
+    rawSegments.length > 0 && isSection(rawSegments[0].toLowerCase())
+      ? rawSegments.slice(1)
+      : rawSegments;
+  return withoutSection.map(segment => slugifyStr(segment));
 }
 
 function getIdSlug(id: string): string {
@@ -28,10 +37,16 @@ function getPostSlugPath(id: string, filePath: string | undefined): string {
     : String(slug);
 }
 
+function inferSectionFromFilePath(filePath: string | undefined): Section {
+  const rawSegments = getRawPathSegments(filePath);
+  const first = rawSegments[0]?.toLowerCase();
+  return first === "eduba" ? "eduba" : DEFAULT_SECTION;
+}
+
 /**
  * Returns the slug-only path for use as a route param in `getStaticPaths`.
- * No base prefix, no locale — Astro handles those at a higher level.
- * e.g. `/examples/my-post`
+ * Strips any leading `tech/` or `eduba/` content folder segment.
+ * e.g. `/math/calculus`
  */
 export function getPostSlug(id: string, filePath: string | undefined): string {
   return `/${getPostSlugPath(id, filePath)}`;
@@ -39,14 +54,20 @@ export function getPostSlug(id: string, filePath: string | undefined): string {
 
 /**
  * Returns a fully navigable URL for use in `<a href>` and RSS links.
- * Applies both locale routing and the configured Astro base via
- * `getRelativeLocaleUrl`.
- * e.g. `/posts/my-post` or `/en/posts/my-post`
+ * Applies section prefix (`eduba/` for eduba posts), locale routing,
+ * and the configured Astro base via `getRelativeLocaleUrl`.
+ * e.g. `/posts/math/calculus` or `/eduba/posts/history/ur`
  */
 export function getPostUrl(
   id: string,
   filePath: string | undefined,
-  locale: string | undefined = config.site.lang
+  locale: string | undefined = config.site.lang,
+  section?: Section
 ): string {
-  return getRelativeLocaleUrl(locale, `posts/${getPostSlugPath(id, filePath)}`);
+  const resolvedSection = section ?? inferSectionFromFilePath(filePath);
+  const prefix = resolvedSection === "eduba" ? "eduba/posts" : "posts";
+  return getRelativeLocaleUrl(
+    locale ?? config.site.lang,
+    `${prefix}/${getPostSlugPath(id, filePath)}`
+  );
 }

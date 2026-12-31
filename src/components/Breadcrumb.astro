@@ -1,8 +1,18 @@
 ---
-import { getRelativeLocaleUrl } from "astro:i18n";
 import { stripBase, stripLocale } from "@/utils/withBase";
+import {
+  DEFAULT_SECTION,
+  getSectionPath,
+  stripSectionPrefix,
+  type Section,
+} from "@/utils/sections";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
+
+type Props = {
+  section?: Section;
+  sharedPage?: boolean;
+};
 
 const locale = Astro.currentLocale ?? config.site.lang;
 const t = useTranslations(locale);
@@ -11,10 +21,15 @@ const t = useTranslations(locale);
 // reflect the logical page path only.
 const pathWithoutBase = stripBase(Astro.url.pathname).replace(/\/+$/, "");
 const currentUrlPath = stripLocale(pathWithoutBase, locale);
+const detected = stripSectionPrefix(currentUrlPath);
 
-// Get url array from path
-// eg: /tags/tailwindcss => ['tags', 'tailwindcss']
-const breadcrumbList = currentUrlPath.split("/").slice(1).filter(Boolean);
+const section: Section =
+  Astro.props.section ?? detected.section ?? DEFAULT_SECTION;
+const sharedPage = Astro.props.sharedPage ?? false;
+
+// Get url array from logical path within the section
+// eg: /eduba/tags/history => ['tags', 'history']
+const breadcrumbList = detected.logicalPath.split("/").slice(1).filter(Boolean);
 
 const decodeSegment = (value: string) => {
   try {
@@ -55,14 +70,28 @@ if (breadcrumbList[0] === "tags" && !isNaN(Number(breadcrumbList[2]))) {
     }`
   );
 }
+
+const homeHref = getSectionPath(section, "", locale);
+const techHomeHref = getSectionPath("tech", "", locale);
+const edubaHomeHref = getSectionPath("eduba", "", locale);
 ---
 
-<nav class="app-layout mt-8 mb-1" aria-label="breadcrumb">
+<nav
+  class="app-layout mt-8 mb-1"
+  aria-label="breadcrumb"
+  data-shared-breadcrumb={sharedPage ? "true" : "false"}
+>
   <ul
     class="flex flex-wrap items-center gap-x-1 font-light [&>li:not(:last-child)>a]:hover:opacity-100"
   >
     <li class="flex items-center gap-x-1">
-      <a href={getRelativeLocaleUrl(locale, "")} class="opacity-80">
+      <a
+        href={homeHref}
+        data-breadcrumb-home
+        data-tech-href={techHomeHref}
+        data-eduba-href={edubaHomeHref}
+        class="opacity-80"
+      >
         {t.nav.home}
       </a>
       <span aria-hidden="true" class="opacity-80">&raquo;</span>
@@ -82,7 +111,7 @@ if (breadcrumbList[0] === "tags" && !isNaN(Number(breadcrumbList[2]))) {
         ) : (
           <li class="flex items-center gap-x-1">
             <a
-              href={getRelativeLocaleUrl(locale, breadcrumb)}
+              href={getSectionPath(section, breadcrumb, locale)}
               class="capitalize opacity-70"
             >
               {navLabels[breadcrumb] ?? decodeSegment(breadcrumb)}
@@ -96,3 +125,32 @@ if (breadcrumbList[0] === "tags" && !isNaN(Number(breadcrumbList[2]))) {
     }
   </ul>
 </nav>
+
+<script is:inline>
+  (function syncBreadcrumbHome() {
+    function update() {
+      const nav = document.querySelector('nav[data-shared-breadcrumb="true"]');
+      if (!nav) return;
+      const homeLink = nav.querySelector("a[data-breadcrumb-home]");
+      if (!homeLink) return;
+      let remembered = "tech";
+      try {
+        if (sessionStorage.getItem("blog-section") === "eduba") {
+          remembered = "eduba";
+        }
+      } catch {
+        // Ignore storage errors.
+      }
+      const target =
+        remembered === "eduba"
+          ? homeLink.getAttribute("data-eduba-href")
+          : homeLink.getAttribute("data-tech-href");
+      if (target) homeLink.setAttribute("href", target);
+    }
+    update();
+    if (!window.__sharedBreadcrumbSyncBound) {
+      window.__sharedBreadcrumbSyncBound = true;
+      document.addEventListener("astro:after-swap", update);
+    }
+  })();
+</script>

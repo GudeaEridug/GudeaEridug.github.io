@@ -1,0 +1,18 @@
+---
+import type { GetStaticPaths } from "astro";
+import { getCollection } from "astro:content";
+import SectionPostsView from "@/components/views/SectionPostsView.astro";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { filterPostsBySection } from "@/utils/sections";
+import { paginateSectionPosts } from "@/utils/paginateSectionPosts";
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const posts = await getCollection("posts", ({ data }) => !data.draft);
+  const sectionPosts = getSortedPosts(filterPostsBySection(posts, "eduba"));
+  return paginateSectionPosts(sectionPosts, "eduba", paginate);
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+---
+
+<SectionPostsView section="eduba" {page} />

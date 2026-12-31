@@ -8,12 +8,23 @@ import IconSearch from "@/assets/icons/IconSearch.svg";
 import IconMoon from "@/assets/icons/IconMoon.svg";
 import IconX from "@/assets/icons/IconX.svg";
 import LinkButton from "./LinkButton.astro";
+import SectionSwitch from "./SectionSwitch.astro";
 import { stripBase, stripLocale } from "@/utils/withBase";
+import {
+  DEFAULT_SECTION,
+  getSectionPath,
+  stripSectionPrefix,
+  type Section,
+} from "@/utils/sections";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
 
-const { site, features } = config;
+type Props = {
+  section?: Section;
+  sharedPage?: boolean;
+};
 
+const { site, features } = config;
 const locale = Astro.currentLocale ?? config.site.lang;
 const t = useTranslations(locale);
 
@@ -26,12 +37,36 @@ const pathWithoutTrailingSlash =
     : relativePath;
 
 const currentPath = stripLocale(pathWithoutTrailingSlash, locale);
+const detected = stripSectionPrefix(currentPath);
+
+const section: Section =
+  Astro.props.section ?? detected.section ?? DEFAULT_SECTION;
+const sharedPage = Astro.props.sharedPage ?? false;
+const logicalPath = detected.logicalPath;
 
 const isActive = (path: string) => {
-  const currentPathArray = currentPath.split("/").filter(p => p.trim());
+  const currentPathArray = logicalPath.split("/").filter(p => p.trim());
   const pathArray = path.split("/").filter(p => p.trim());
-  return currentPath === path || currentPathArray[0] === pathArray[0];
+  return logicalPath === path || currentPathArray[0] === pathArray[0];
 };
+
+const techUrls = {
+  home: getSectionPath("tech", "", locale),
+  posts: getSectionPath("tech", "posts", locale),
+  tags: getSectionPath("tech", "tags", locale),
+  archives: getSectionPath("tech", "archives", locale),
+  search: getSectionPath("tech", "search", locale),
+};
+
+const edubaUrls = {
+  home: getSectionPath("eduba", "", locale),
+  posts: getSectionPath("eduba", "posts", locale),
+  tags: getSectionPath("eduba", "tags", locale),
+  archives: getSectionPath("eduba", "archives", locale),
+  search: getSectionPath("eduba", "search", locale),
+};
+
+const currentUrls = section === "eduba" ? edubaUrls : techUrls;
 ---
 
 <a
@@ -43,20 +78,31 @@ const isActive = (path: string) => {
 </a>
 
 <header
+  id="site-header"
+  data-section={section}
+  data-shared-page={sharedPage ? "true" : "false"}
   class="app-layout flex flex-col items-center justify-between sm:flex-row"
 >
   <div
     class="border-border bg-background relative flex w-full items-baseline justify-between border-b py-4 sm:items-center sm:py-6"
   >
-    <a
-      href={getRelativeLocaleUrl(locale, "")}
-      class="absolute py-1 text-xl leading-8 font-semibold whitespace-nowrap sm:static sm:my-auto sm:text-2xl sm:leading-none"
+    <div
+      class="absolute top-4 left-0 flex shrink-0 items-center gap-2.5 sm:static sm:my-auto sm:gap-3"
     >
-      {site.title}
-    </a>
+      <a
+        href={currentUrls.home}
+        data-section-nav="home"
+        data-tech-href={techUrls.home}
+        data-eduba-href={edubaUrls.home}
+        class="py-1 text-lg leading-8 font-semibold whitespace-nowrap sm:text-2xl sm:leading-none"
+      >
+        {site.title}
+      </a>
+      <SectionSwitch {section} {currentPath} {sharedPage} />
+    </div>
     <nav
       id="nav-menu"
-      class="flex w-full flex-col items-center sm:ms-2 sm:flex-row sm:justify-end sm:space-x-4 sm:py-0"
+      class="flex w-full flex-col items-center sm:ms-2 sm:w-auto sm:flex-1 sm:flex-row sm:justify-end sm:space-x-4 sm:py-0"
     >
       <button
         id="menu-btn"
@@ -76,7 +122,10 @@ const isActive = (path: string) => {
       >
         <li class="col-span-2">
           <a
-            href={getRelativeLocaleUrl(locale, "posts")}
+            href={currentUrls.posts}
+            data-section-nav="posts"
+            data-tech-href={techUrls.posts}
+            data-eduba-href={edubaUrls.posts}
             class:list={{ "active-nav": isActive("/posts") }}
           >
             {t.nav.posts}
@@ -84,7 +133,10 @@ const isActive = (path: string) => {
         </li>
         <li class="col-span-2">
           <a
-            href={getRelativeLocaleUrl(locale, "tags")}
+            href={currentUrls.tags}
+            data-section-nav="tags"
+            data-tech-href={techUrls.tags}
+            data-eduba-href={edubaUrls.tags}
             class:list={{ "active-nav": isActive("/tags") }}
           >
             {t.nav.tags}
@@ -102,7 +154,10 @@ const isActive = (path: string) => {
           features.showArchives && (
             <li class="col-span-2">
               <LinkButton
-                href={getRelativeLocaleUrl(locale, "archives")}
+                href={currentUrls.archives}
+                data-section-nav="archives"
+                data-tech-href={techUrls.archives}
+                data-eduba-href={edubaUrls.archives}
                 class:list={[
                   "focus-outline flex size-full justify-center p-3 sm:relative sm:size-8 sm:p-0",
                   { "active-nav": isActive("/archives") },
@@ -126,7 +181,10 @@ const isActive = (path: string) => {
           features.search !== false && (
             <li class="col-span-1 flex items-center justify-center">
               <LinkButton
-                href={getRelativeLocaleUrl(locale, "search")}
+                href={currentUrls.search}
+                data-section-nav="search"
+                data-tech-href={techUrls.search}
+                data-eduba-href={edubaUrls.search}
                 class:list={["focus-outline relative size-8"]}
                 title={t.nav.search}
                 aria-label={t.nav.search}
@@ -163,6 +221,86 @@ const isActive = (path: string) => {
     </nav>
   </div>
 </header>
+
+<script is:inline>
+  (function syncHeaderSection() {
+    const STORAGE_KEY = "blog-section";
+
+    function applySectionSync() {
+      const header = document.getElementById("site-header");
+      if (!header) return;
+
+      const isShared = header.dataset.sharedPage === "true";
+      const pageSection = header.dataset.section === "eduba" ? "eduba" : "tech";
+
+      if (!isShared) {
+        try {
+          sessionStorage.setItem(STORAGE_KEY, pageSection);
+        } catch {
+          // Ignore storage errors in restricted contexts.
+        }
+        return;
+      }
+
+      let remembered = "tech";
+      try {
+        const stored = sessionStorage.getItem(STORAGE_KEY);
+        if (stored === "eduba" || stored === "tech") {
+          remembered = stored;
+        }
+      } catch {
+        // Ignore storage errors.
+      }
+
+      header.dataset.section = remembered;
+
+      const navLinks = header.querySelectorAll("a[data-section-nav]");
+      navLinks.forEach(link => {
+        const target =
+          remembered === "eduba"
+            ? link.getAttribute("data-eduba-href")
+            : link.getAttribute("data-tech-href");
+        if (target) {
+          link.setAttribute("href", target);
+        }
+      });
+
+      const switcher = document.getElementById("section-switch");
+      if (switcher) {
+        switcher.setAttribute("data-active-section", remembered);
+        const thumb = switcher.querySelector(".section-switch-thumb");
+        if (thumb) {
+          thumb.classList.toggle("translate-x-full", remembered === "eduba");
+          thumb.classList.toggle("translate-x-0", remembered !== "eduba");
+        }
+        const techLink = switcher.querySelector('a[data-section-link="tech"]');
+        const edubaLink = switcher.querySelector(
+          'a[data-section-link="eduba"]'
+        );
+        if (techLink && edubaLink) {
+          const isEduba = remembered === "eduba";
+          techLink.classList.toggle("text-accent-foreground", !isEduba);
+          techLink.classList.toggle("text-foreground/75", isEduba);
+          edubaLink.classList.toggle("text-accent-foreground", isEduba);
+          edubaLink.classList.toggle("text-foreground/75", !isEduba);
+          if (isEduba) {
+            edubaLink.setAttribute("aria-current", "page");
+            techLink.removeAttribute("aria-current");
+          } else {
+            techLink.setAttribute("aria-current", "page");
+            edubaLink.removeAttribute("aria-current");
+          }
+        }
+      }
+    }
+
+    applySectionSync();
+    if (!window.__sectionHeaderSyncBound) {
+      window.__sectionHeaderSyncBound = true;
+      document.addEventListener("astro:after-swap", applySectionSync);
+    }
+  })();
+</script>
 
 <script>
   function toggleNav() {

@@ -1,0 +1,72 @@
+---
+import {
+  getSectionPath,
+  getSectionSwitchUrl,
+  type Section,
+} from "@/utils/sections";
+import config from "@/config";
+
+type Props = {
+  section: Section;
+  currentPath: string;
+  sharedPage?: boolean;
+};
+
+const { section, currentPath, sharedPage = false } = Astro.props;
+const locale = Astro.currentLocale ?? config.site.lang;
+
+const techHref =
+  section === "tech" && !sharedPage
+    ? getSectionPath("tech", "", locale)
+    : getSectionSwitchUrl("tech", currentPath, locale);
+
+const edubaHref =
+  section === "eduba" && !sharedPage
+    ? getSectionPath("eduba", "", locale)
+    : getSectionSwitchUrl("eduba", currentPath, locale);
+---
+
+<div
+  id="section-switch"
+  role="group"
+  aria-label="Switch section between tech and eduba"
+  data-active-section={section}
+  data-shared-page={sharedPage ? "true" : "false"}
+  class="border-border bg-muted/60 relative inline-grid shrink-0 auto-cols-fr grid-flow-col items-center rounded-full border p-0.5 text-xs font-medium whitespace-nowrap select-none sm:text-sm"
+>
+  <span
+    aria-hidden="true"
+    transition:name="section-switch-thumb"
+    class:list={[
+      "section-switch-thumb bg-accent pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full transition-transform duration-200 ease-out motion-reduce:transition-none",
+      section === "eduba" ? "translate-x-full" : "translate-x-0",
+    ]}
+  >
+  </span>
+  <a
+    href={techHref}
+    data-section-link="tech"
+    aria-current={section === "tech" ? "page" : undefined}
+    class:list={[
+      "section-switch-option relative z-10 rounded-full px-3 py-1.5 text-center leading-none whitespace-nowrap transition-colors duration-200",
+      section === "tech"
+        ? "text-accent-foreground"
+        : "text-foreground/75 hover:text-foreground",
+    ]}
+  >
+    tech
+  </a>
+  <a
+    href={edubaHref}
+    data-section-link="eduba"
+    aria-current={section === "eduba" ? "page" : undefined}
+    class:list={[
+      "section-switch-option relative z-10 rounded-full px-3 py-1.5 text-center leading-none whitespace-nowrap transition-colors duration-200",
+      section === "eduba"
+        ? "text-accent-foreground"
+        : "text-foreground/75 hover:text-foreground",
+    ]}
+  >
+    eduba
+  </a>
+</div>
